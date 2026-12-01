@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#09090b">
+    <title>QuebraTudo — demonstração de segurança</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        background: #09090b;
+        color: #d4d4d8;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * { box-sizing: border-box; }
+
+      body { margin: 0; min-width: 320px; }
+
+      button {
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button:focus-visible {
+        outline: 2px solid #f87171;
+        outline-offset: 3px;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 64px;
+        padding: 0 max(24px, calc((100% - 1120px) / 2));
+        border-bottom: 1px solid #7f1d1d66;
+        background: #09090beF;
+        backdrop-filter: blur(12px);
+      }
+
+      .brand { display: flex; align-items: center; gap: 12px; color: white; font-weight: 900; }
+      .brand-mark { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 6px; background: #dc2626; }
+      .brand-name { letter-spacing: -.06em; text-transform: uppercase; }
+      .brand-name span, .version { color: #ef4444; }
+      .version { margin-left: 6px; padding: 2px 4px; border: 1px solid #ef444480; border-radius: 4px; font-size: 10px; }
+      .demo-label { color: #fca5a5; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+
+      header { position: relative; overflow: hidden; padding: 76px 24px 44px; text-align: center; }
+      header::before {
+        position: absolute;
+        z-index: -1;
+        top: -180px;
+        left: 50%;
+        width: min(760px, 100vw);
+        height: 450px;
+        border-radius: 50%;
+        background: #7f1d1d22;
+        content: "";
+        filter: blur(80px);
+        transform: translateX(-50%);
+      }
+      h1 { margin: 0 0 16px; color: white; font-size: clamp(32px, 6vw, 58px); font-weight: 900; letter-spacing: -.07em; text-transform: uppercase; }
+      h1 span { color: #dc2626; }
+      .intro { max-width: 680px; margin: auto; color: #a1a1aa; font-family: system-ui, sans-serif; line-height: 1.65; }
+
+      main { width: min(800px, calc(100% - 32px)); margin: 0 auto 72px; }
+      .notice {
+        margin-bottom: 18px;
+        padding: 14px 16px;
+        border: 1px solid #713f12;
+        border-radius: 10px;
+        background: #451a032e;
+        color: #fde68a;
+        font-family: system-ui, sans-serif;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .notice strong { color: #fef3c7; }
+      .panel { overflow: hidden; border: 1px solid #7f1d1d66; border-radius: 14px; background: #111113; box-shadow: 0 24px 70px #0008; }
+      .tabs { display: flex; border-bottom: 1px solid #7f1d1d66; background: #09090b; }
+      .tab { flex: 1; padding: 16px 10px; border: 0; background: transparent; color: #a1a1aa; font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+      .tab[aria-selected="true"] { background: #dc2626; color: white; }
+      .content { padding: clamp(22px, 6vw, 44px); }
+      .intro-block { max-width: 480px; margin: 0 auto 26px; text-align: center; }
+      h2 { margin: 0 0 8px; color: white; font-size: 20px; text-transform: uppercase; }
+      .description { margin: 0; color: #a1a1aa; font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.6; }
+      .actions { display: flex; justify-content: center; gap: 10px; margin-top: 24px; }
+      .primary, .secondary { min-height: 46px; padding: 12px 18px; border: 1px solid transparent; border-radius: 8px; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+      .primary { background: #dc2626; color: white; box-shadow: 0 8px 24px #7f1d1d66; }
+      .primary:hover:not(:disabled) { background: #b91c1c; }
+      .primary:disabled { cursor: wait; opacity: .7; }
+      .secondary { border-color: #3f3f46; background: transparent; color: #d4d4d8; }
+      .secondary:hover { background: #27272a; }
+      .terminal { min-height: 176px; max-height: 260px; overflow-y: auto; padding: 16px; border: 1px solid #3f3f46; border-radius: 8px; background: #050506; font-size: 12px; line-height: 1.7; }
+      .terminal-line { color: #86efac; overflow-wrap: anywhere; }
+      .terminal-line::before { margin-right: 8px; color: #ef4444; content: "›"; }
+      .terminal-empty { color: #71717a; }
+      .progress-heading { display: flex; justify-content: space-between; margin: 14px 0 7px; color: #a1a1aa; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .progress-track { height: 6px; overflow: hidden; border-radius: 9px; background: #27272a; }
+      .progress-bar { width: 0; height: 100%; background: #dc2626; transition: width 250ms ease; }
+      footer { padding: 24px; border-top: 1px solid #7f1d1d33; color: #71717a; font-size: 10px; letter-spacing: .1em; text-align: center; text-transform: uppercase; }
+
+      @media (max-width: 480px) {
+        .topbar { padding: 0 16px; }
+        .demo-label { max-width: 120px; text-align: right; }
+        .actions { flex-direction: column; }
+        .actions button { width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="topbar" aria-label="Navegação principal">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">!</span>
+        <span class="brand-name">Quebra<span>Tudo</span><span class="version">DEMO</span></span>
+      </div>
+      <span class="demo-label">Simulação local e fictícia</span>
+    </nav>
+
+    <header>
+      <h1>Segurança <span>digital</span></h1>
+      <p class="intro">Uma demonstração educativa para reconhecer sinais de golpes e proteger suas contas e redes. Nenhum acesso ou teste real é realizado.</p>
+    </header>
+
+    <main>
+      <aside class="notice" role="note">
+        <strong>Ambiente seguro:</strong> este exemplo não solicita nomes de usuário, senhas ou dados de pagamento, e não se conecta a redes ou serviços.
+      </aside>
+
+      <section class="panel" aria-label="Demonstração de conscientização">
+        <div class="tabs" role="tablist" aria-label="Cenário educativo">
+          <button class="tab" id="wifi-tab" type="button" role="tab" aria-selected="true" aria-controls="demo-content" data-mode="wifi">Segurança Wi-Fi</button>
+          <button class="tab" id="social-tab" type="button" role="tab" aria-selected="false" aria-controls="demo-content" data-mode="social" tabindex="-1">Segurança de contas</button>
+        </div>
+
+        <div class="content" id="demo-content" role="tabpanel" aria-labelledby="wifi-tab" tabindex="0">
+          <div class="intro-block">
+            <h2 id="scenario-title">Proteja sua rede Wi-Fi</h2>
+            <p class="description" id="scenario-description">Veja recomendações básicas para manter sua rede doméstica protegida. Esta simulação só exibe dicas na tela.</p>
+          </div>
+
+          <div class="terminal" id="terminal" role="log" aria-live="polite" aria-relevant="additions text">
+            <p class="terminal-empty">A demonstração está pronta. Inicie para ver dicas de segurança.</p>
+          </div>
+          <div class="progress-heading"><span>Dicas exibidas</span><span id="progress-value">0%</span></div>
+          <div class="progress-track" id="progress-track" role="progressbar" aria-label="Dicas exibidas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+          <div class="actions">
+            <button class="primary" id="start-button" type="button">Iniciar demonstração</button>
+            <button class="secondary" id="reset-button" type="button">Limpar</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>QuebraTudo · Demonstração educativa · Sem conexões externas</footer>
+
+    <script>
+      (() => {
+        const scenarios = {
+          wifi: {
+            title: "Proteja sua rede Wi-Fi",
+            description: "Veja recomendações básicas para manter sua rede doméstica protegida. Esta simulação só exibe dicas na tela.",
+            tips: [
+              "Demonstração fictícia: nenhuma rede está sendo localizada ou acessada.",
+              "Use WPA2-AES ou WPA3 e instale as atualizações do roteador.",
+              "Troque a senha administrativa padrão do roteador.",
+              "Crie uma senha longa e exclusiva para sua rede Wi-Fi.",
+              "Desative WPS se não precisar dele e use uma rede de convidados."
+            ]
+          },
+          social: {
+            title: "Proteja suas contas",
+            description: "Aprenda a identificar tentativas de roubo de conta e a reforçar a segurança dos seus acessos.",
+            tips: [
+              "Demonstração fictícia: nenhum perfil ou serviço está sendo consultado.",
+              "Desconfie de páginas que prometem revelar senhas ou invadir contas.",
+              "Nunca compartilhe códigos de autenticação recebidos por mensagem.",
+              "Ative a autenticação multifator nas configurações oficiais do serviço.",
+              "Use senhas únicas e um gerenciador de senhas confiável."
+            ]
+          }
+        };
+
+        const tabs = [...document.querySelectorAll(".tab")];
+        const content = document.querySelector("#demo-content");
+        const title = document.querySelector("#scenario-title");
+        const description = document.querySelector("#scenario-description");
+        const terminal = document.querySelector("#terminal");
+        const startButton = document.querySelector("#start-button");
+        const progressValue = document.querySelector("#progress-value");
+        const progressBar = document.querySelector("#progress-bar");
+        const progressTrack = document.querySelector("#progress-track");
+        let mode = "wifi";
+        let runId = 0;
+
+        function updateProgress(value) {
+          progressValue.textContent = `${value}%`;
+          progressBar.style.width = `${value}%`;
+          progressTrack.setAttribute("aria-valuenow", String(value));
+        }
+
+        function clearDemo() {
+          runId += 1;
+          startButton.disabled = false;
+          startButton.textContent = "Iniciar demonstração";
+          terminal.replaceChildren(Object.assign(document.createElement("p"), {
+            className: "terminal-empty",
+            textContent: "A demonstração está pronta. Inicie para ver dicas de segurança."
+          }));
+          updateProgress(0);
+        }
+
+        function selectMode(nextMode, focusTab = false) {
+          mode = nextMode;
+          tabs.forEach((tab) => {
+            const selected = tab.dataset.mode === mode;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            if (selected && focusTab) tab.focus();
+          });
+          const scenario = scenarios[mode];
+          title.textContent = scenario.title;
+          description.textContent = scenario.description;
+          content.setAttribute("aria-labelledby", `${mode}-tab`);
+          clearDemo();
+        }
+
+        async function startDemo() {
+          const thisRun = ++runId;
+          const tips = scenarios[mode].tips;
+          startButton.disabled = true;
+          startButton.textContent = "Demonstração em andamento…";
+          terminal.replaceChildren();
+          updateProgress(0);
+
+          for (let index = 0; index < tips.length; index += 1) {
+            await new Promise((resolve) => window.setTimeout(resolve, 450));
+            if (thisRun !== runId) return;
+            const line = document.createElement("p");
+            line.className = "terminal-line";
+            line.textContent = tips[index];
+            terminal.append(line);
+            updateProgress(Math.round(((index + 1) / tips.length) * 100));
+          }
+
+          if (thisRun === runId) {
+            startButton.disabled = false;
+            startButton.textContent = "Executar novamente";
+          }
+        }
+
+        tabs.forEach((tab, index) => {
+          tab.addEventListener("click", () => selectMode(tab.dataset.mode));
+          tab.addEventListener("keydown", (event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            const nextIndex = (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            selectMode(tabs[nextIndex].dataset.mode, true);
+          });
+        });
+
+        startButton.addEventListener("click", startDemo);
+        document.querySelector("#reset-button").addEventListener("click", clearDemo);
+      })();
+    </script>
+  </body>
+</html>
